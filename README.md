@@ -1,178 +1,250 @@
-# JonCrypt
+# JonLook
 
-**Cofre local de credenciais desenvolvido em Python, com criptografia
-AES-256-GCM e derivação de chaves usando Argon2id.**
+**JonLook é um gerenciador local de credenciais desenvolvido em Python.** A ferramenta permite cadastrar, consultar e organizar credenciais por plataforma, armazenando os dados em um cofre criptografado protegido por uma Master Password.
 
-O JonCrypt é um projeto de estudo com o objetivo de compreender e
-aplicar conceitos de criptografia, gerenciamento de chaves,
-armazenamento seguro de dados e programação orientada a objetos.
+Ao iniciar, o usuário informa sua chave principal. Se o cofre já existir, o sistema realiza o desbloqueio; caso contrário, cria um novo. Após a autenticação, é possível gerenciar as credenciais por meio de uma interface interativa no terminal.
 
-A proposta é desenvolver um cofre de senhas local, no qual as
-credenciais são criptografadas antes de serem armazenadas no banco de
-dados SQLite.
+O projeto utiliza **Argon2id** para derivação de chaves e **AES-256-GCM** para criptografia e autenticação dos dados.
 
-> **Status:** Projeto educacional em desenvolvimento. Não recomendado
-> para armazenar senhas reais ou informações sensíveis em ambientes de
-> produção.
+> **Status:** Projeto educacional em desenvolvimento, com foco no estudo de criptografia aplicada, gerenciamento de chaves e arquitetura de software. Ainda não recomendado para armazenar credenciais reais em ambientes de produção.
 
-------------------------------------------------------------------------
+---
 
-## Objetivos do projeto
+## Funcionalidades
 
--   Implementar uma hierarquia de chaves criptográficas.
--   Utilizar uma Master Password para proteger o acesso ao cofre.
--   Aplicar Argon2id para derivação de chaves.
--   Utilizar AES-256-GCM para criptografia e descriptografia.
--   Armazenar credenciais criptografadas localmente.
--   Aplicar conceitos de Programação Orientada a Objetos (POO).
--   Separar responsabilidades entre criptografia, lógica de negócio e
-    persistência de dados.
+- **Cofre local:** armazenamento das credenciais em arquivo próprio (`.svault`).
+- **Master Password:** chave principal utilizada para proteger o acesso ao cofre.
+- **Criação e desbloqueio:** inicialização automática ou recuperação de um cofre existente.
+- **Cadastro de credenciais:** registro de plataforma, login, senha e link.
+- **Consulta por plataforma:** organização e recuperação de múltiplas credenciais associadas a um serviço.
+- **Atualização:** alteração de senhas cadastradas.
+- **Remoção:** exclusão de credenciais pelo identificador.
+- **Persistência:** gravação dos dados criptografados, com suporte a backup durante as operações de escrita.
+
+## Como funciona
+
+O JonCrypt utiliza uma interface via terminal para interagir com o usuário.
+
+O fluxo de utilização é dividido em três etapas:
+
+1. **Inicialização:** o usuário informa a Master Password.
+2. **Autenticação:** o sistema verifica a existência do cofre e tenta recuperar a chave de dados.
+3. **Gerenciamento:** após o desbloqueio, o usuário pode cadastrar e consultar suas credenciais.
+
+### Estrutura do cofre
+
+Cada credencial possui os seguintes atributos:
+
+| Campo | Descrição |
+|---|---|
+| ID | Identificador único |
+| Platform | Plataforma ou serviço |
+| Login | Usuário ou e-mail |
+| Password | Senha da credencial |
+| Link | Endereço do serviço |
+| Created At | Data de criação |
+| Updated At | Data da última atualização |
+
+---
 
 ## Arquitetura criptográfica
 
-O JonCrypt utiliza uma hierarquia de chaves para evitar que a Master
-Password seja utilizada diretamente na criptografia das credenciais.
+O projeto implementa uma hierarquia de chaves para separar a proteção da chave principal da criptografia dos dados.
 
 ### Hierarquia de chaves
 
-``` text
+```text
              Master Password
                     |
                     v
-                Argon2id
+                 Argon2id
                     |
                     v
               KEK (32 bytes)
                     |
                     v
-             AES-256-GCM
+               AES-256-GCM
                     |
                     v
-             DEK criptografada
+              DEK criptografada
                     |
                     v
-              SQLite Vault
+              Arquivo .svault
+                    |
+                    v
+            Payload criptografado
 ```
 
-**Master Password**
+### Master Password
 
-Senha principal utilizada como entrada para o processo de derivação de
-chaves. Não é armazenada diretamente no banco de dados.
+Senha principal utilizada como entrada para o processo de derivação de chaves. Não é armazenada diretamente no cofre.
 
-**KEK (Key Encryption Key)**
+### KEK (Key Encryption Key)
 
-Chave derivada da Master Password utilizando Argon2id. Sua função é
-criptografar e descriptografar a DEK.
+Chave derivada da Master Password utilizando Argon2id. Sua função é proteger a DEK.
 
-**DEK (Data Encryption Key)**
+### DEK (Data Encryption Key)
 
-Chave aleatória de 256 bits utilizada para criptografar e
-descriptografar as credenciais armazenadas no cofre.
+Chave aleatória de 256 bits utilizada para criptografar e descriptografar o payload do cofre.
+
+### Argon2id
+
+Algoritmo de derivação de chaves utilizado para transformar a Master Password em uma chave criptográfica.
+
+Parâmetros atuais:
+
+- Time Cost: 2
+- Memory Cost: 102400 KiB
+- Parallelism: 8
+- Hash Length: 32 bytes
+- Salt: 16 bytes aleatórios
+
+### AES-256-GCM
+
+Algoritmo de criptografia autenticada utilizado para proteger a DEK e o payload.
+
+Cada operação de criptografia utiliza um nonce aleatório de 12 bytes. O mecanismo também permite verificar a integridade e autenticidade dos dados durante a descriptografia.
 
 ### Fluxo de inicialização
 
-1.  O usuário fornece sua Master Password.
-2.  O Argon2id deriva a KEK utilizando um salt aleatório.
-3.  Uma DEK aleatória de 32 bytes é gerada.
-4.  A KEK protege a DEK utilizando AES-256-GCM.
-5.  Os metadados criptográficos são armazenados no SQLite.
+1. O usuário informa sua Master Password.
+2. O Argon2id deriva a KEK utilizando um salt aleatório.
+3. Uma DEK aleatória de 32 bytes é gerada.
+4. A KEK criptografa a DEK utilizando AES-256-GCM.
+5. O sistema inicializa o payload e seus metadados.
+6. O arquivo `.svault` é criado com o header e o payload criptografado.
 
 ### Fluxo de desbloqueio
 
-1.  O sistema recupera os metadados criptográficos do banco.
-2.  A Master Password é utilizada novamente no Argon2id.
-3.  A KEK é derivada utilizando o salt armazenado.
-4.  A KEK descriptografa a DEK.
-5.  A DEK recuperada fica disponível para operações com as credenciais.
+1. O sistema recupera o header do arquivo.
+2. A Master Password é utilizada novamente no Argon2id.
+3. A KEK é derivada utilizando o salt armazenado.
+4. A KEK descriptografa a DEK.
+5. A DEK é utilizada para descriptografar o payload.
+6. Os dados são reconstruídos em objetos Python para utilização durante a sessão.
 
-### Criptografia das credenciais
-
-Cada credencial utiliza AES-256-GCM com um nonce aleatório de 12 bytes.
-
-O ciphertext e o nonce são armazenados no banco de dados. O nonce não é
-secreto, mas é necessário para realizar a descriptografia.
-
-------------------------------------------------------------------------
+---
 
 ## Tecnologias utilizadas
 
-- Python      |  Linguagem principal
-- SQLite      |  Armazenamento local
-- Argon2id    |  Derivação de chaves
-- AES-256-GCM |  Criptografia autenticada
-- Cryptography|  Implementação dos algoritmos criptográficos
-- Dataclasses |  Organização de estruturas de dados
-- POO         |  Organização da arquitetura
+| Tecnologia | Aplicação |
+|---|---|
+| Python | Linguagem principal |
+| Argon2id | Derivação de chaves |
+| AES-256-GCM | Criptografia autenticada |
+| Cryptography | Implementação criptográfica |
+| SQLite | Não utilizado na versão atual |
+| Dataclasses | Modelagem das estruturas de dados |
+| JSON | Serialização do payload antes da criptografia |
+| POO | Organização da aplicação |
 
+---
 
-------------------------------------------------------------------------
+## Estrutura do projeto
+
+```text
+JonCrypt/
+│
+├── core/
+│   ├── application_manager.py
+│   ├── credential_manager.py
+│   ├── validation_maneger.py
+│   └── vault_maneger.py
+│
+├── crypto/
+│   ├── cryptation.py
+│   ├── dek.py
+│   └── kdf.py
+│
+├── model/
+│   ├── errors.py
+│   └── models.py
+│
+├── storage/
+│   ├── svault_format.py
+│   ├── svault_payload.py
+│   └── svault_repository.py
+│
+├── ui/
+│   └── consolemenu.py
+│
+├── data/
+│
+├── main.py
+├── requirements.txt
+└── README.md
+```
+
+---
 
 ## Instalação
 
 ### 1. Clonar o repositório
 
-``` bash
-git clone <URL_DO_REPOSITORIO>
-cd JonCrypt
+```bash
+git clone https://github.com/LittlePepe/JonLook.git
+cd JonLook
 ```
 
 ### 2. Criar ambiente virtual
 
 Windows:
 
-``` powershell
+```powershell
 python -m venv .venv
-```
-
-Ativar:
-
-``` powershell
 .venv\Scripts\activate
 ```
 
 Linux / WSL:
 
-``` bash
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
 ### 3. Instalar dependências
 
-``` bash
-pip install cryptography argon2-cffi
+```bash
+pip install -r requirements.txt
+```
+
+A interface também utiliza a biblioteca `art` para renderização do banner. Caso ela ainda não esteja no arquivo de dependências:
+
+```bash
+pip install art
 ```
 
 ### 4. Executar
 
-``` bash
+```bash
 python main.py
 ```
 
-O SQLite é disponibilizado pela biblioteca padrão do Python, não sendo
-necessária uma instalação adicional.
+Na primeira execução, o sistema solicitará uma Master Password e criará o cofre automaticamente.
 
-------------------------------------------------------------------------
+Nas próximas execuções, a mesma chave será necessária para desbloquear o arquivo existente.
+
+---
 
 ## Conceitos estudados
 
-Durante o desenvolvimento do JonCrypt, são explorados conceitos
-importantes de desenvolvimento e segurança:
+Durante o desenvolvimento do JonCrypt, são explorados conceitos de desenvolvimento e segurança:
 
--   Derivação de chaves criptográficas (KDF).
--   Argon2id e resistência a ataques de força bruta.
--   Criptografia simétrica autenticada.
--   AES-GCM e gerenciamento de nonces.
--   Hierarquia e separação de chaves (KEK e DEK).
--   Salt e parâmetros de derivação.
--   Persistência segura de dados.
--   Programação Orientada a Objetos.
--   Separação de responsabilidades.
--   Injeção de dependências.
--   Padrão Repository.
--   Organização modular de aplicações Python.
+- Derivação de chaves criptográficas (KDF).
+- Argon2id e resistência a ataques de força bruta.
+- Criptografia simétrica autenticada.
+- AES-GCM e gerenciamento de nonces.
+- Hierarquia e separação de chaves (KEK e DEK).
+- Salt e parâmetros de derivação.
+- Serialização e desserialização de dados.
+- Persistência de dados criptografados.
+- Programação Orientada a Objetos.
+- Separação de responsabilidades.
+- Injeção de dependências.
+- Padrão Repository.
+- Manipulação de arquivos e escrita atômica.
+- Organização modular de aplicações Python.
 
-------------------------------------------------------------------------
+---
 
-**JonCrypt --- Um projeto de estudo sobre criptografia aplicada,
-gerenciamento de chaves e desenvolvimento seguro com Python.**
+**JonCrypt — Explorando criptografia aplicada, gerenciamento de chaves e desenvolvimento seguro com Python.**
