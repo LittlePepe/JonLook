@@ -23,7 +23,7 @@ O projeto utiliza **Argon2id** para derivação de chaves e **AES-256-GCM** para
 
 ## Como funciona
 
-O JonCrypt utiliza uma interface via terminal para interagir com o usuário.
+O JonLook utiliza uma interface via terminal para interagir com o usuário.
 
 O fluxo de utilização é dividido em três etapas:
 
@@ -143,7 +143,7 @@ Cada operação de criptografia utiliza um nonce aleatório de 12 bytes. O mecan
 ## Estrutura do projeto
 
 ```text
-JonCrypt/
+JonLook/
 │
 ├── core/
 │   ├── application_manager.py
@@ -228,7 +228,7 @@ Nas próximas execuções, a mesma chave será necessária para desbloquear o ar
 
 ## Conceitos estudados
 
-Durante o desenvolvimento do JonCrypt, são explorados conceitos de desenvolvimento e segurança:
+Durante o desenvolvimento do JonLook, são explorados conceitos de desenvolvimento e segurança:
 
 - Derivação de chaves criptográficas (KDF).
 - Argon2id e resistência a ataques de força bruta.
@@ -247,4 +247,4 @@ Durante o desenvolvimento do JonCrypt, são explorados conceitos de desenvolvime
 
 ---
 
-**JonCrypt — Explorando criptografia aplicada, gerenciamento de chaves e desenvolvimento seguro com Python.**
+**JonLook — Explorando criptografia aplicada, gerenciamento de chaves e desenvolvimento seguro com Python.**
