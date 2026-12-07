@@ -247,4 +247,4 @@ Durante o desenvolvimento do JonLook, são explorados conceitos de desenvolvimen
 
 ---
 
-**JonLook — Explorando criptografia aplicada, gerenciamento de chaves e desenvolvimento seguro com Python.**
+**JonLook - Explorando criptografia aplicada, gerenciamento de chaves e desenvolvimento seguro com Python.**
