@@ -1,4 +1,4 @@
-from dataclasses import asdict, fields
+from dataclasses import asdict, fields, MISSING
 import json
 from model.models import CredentialEntry, VaultPayload
 
@@ -30,16 +30,39 @@ def bytes_to_payload(payload_bytes):
         if not isinstance(entries, list):
             raise ValueError("Entries inválido.")
 
-        credentials = [
-            CredentialEntry(**credential) 
-            for credential in entries
-        ]
+        credentials_fields = fields(CredentialEntry)
+
+        credentials = []
+        
+        for credential in entries:
+            if not isinstance(credential, dict):
+                raise ValueError("Credential Invalid")
+
+            credential_data = {}
+
+            for field in credentials_fields:
+                if field.name in credential:
+                    credential_data[field.name] = credential[field.name]
+
+                elif field.default is not MISSING:
+                    credential_data[field.name] = field.default
+
+                elif field.default_factory is not MISSING:
+                    credential_data[field.name] = field.default_factory()
+
+                else:
+                    raise ValueError(
+                        f"Campo obrigatório ausente: {field.name}"
+                    )
+
+            credentials.append(CredentialEntry(**credential_data)) 
 
         return VaultPayload(
             schema_version=schema,
             next_id=next_id,
             entries=credentials
         )
+    
     except (UnicodeDecodeError, json.JSONDecodeError, TypeError, ValueError) as error:
         raise ValueError(f'Falha ao reconstruir o payload: {error}') from error
         

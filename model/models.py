@@ -40,10 +40,14 @@ class VaultHeader:
 @dataclass(frozen=True)
 class CredentialEntry:
     id: int
-    link: str
+    plataform: str
+    login: str
     password: str
     created_at: int
-    updated_at: int | None
+    link: str | None = None
+    updated_at: int | None = None
+
+
 
 
 @dataclass
